@@ -39,6 +39,9 @@ final class ProductServiceProvider extends PackageServiceProvider
             ->hasViews()
             ->hasMigrations([
                 'create_products_table',
+                'add_promotion_to_product_prices_table',
+                'add_featured_rank_to_products_table',
+                'create_product_reviews_table',
             ])
             ->hasConsoleCommands(
                 ResyncProductDescriptionsCommand::class,
@@ -70,7 +73,7 @@ final class ProductServiceProvider extends PackageServiceProvider
             'product_category' => ProductCategory::class,
         ]);
 
-        $this->app->make(TenantTableRegistry::class)->register('product_categories', 'products');
+        $this->app->make(TenantTableRegistry::class)->register('product_categories', 'products', 'product_reviews');
         $this->app->make(TenantSeeders::class)->register(SeedCommand::class, priority: 40);
         $this->app->make(TenantUsageRegistry::class)->register(
             PlanLimit::ProductsPerStore,

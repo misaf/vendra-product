@@ -17,6 +17,7 @@ use Misaf\VendraProduct\Filament\Clusters\Resources\Products\Pages\CreateProduct
 use Misaf\VendraProduct\Filament\Clusters\Resources\Products\Pages\EditProduct;
 use Misaf\VendraProduct\Filament\Clusters\Resources\Products\Pages\ListProducts;
 use Misaf\VendraProduct\Filament\Clusters\Resources\Products\Pages\ViewProduct;
+use Misaf\VendraProduct\Filament\Clusters\Resources\Products\RelationManagers\ProductReviewsRelationManager;
 use Misaf\VendraProduct\Filament\Clusters\Resources\Products\Schemas\ProductForm;
 use Misaf\VendraProduct\Filament\Clusters\Resources\Products\Schemas\ProductInfolist;
 use Misaf\VendraProduct\Filament\Clusters\Resources\Products\Tables\ProductTable;
@@ -108,6 +109,11 @@ final class ProductResource extends Resource
         $locale = Arr::get(self::getTranslatableLocales(), 0, app()->getLocale());
 
         return is_string($locale) && $locale !== '' ? $locale : 'en';
+    }
+
+    public static function getRelations(): array
+    {
+        return [ProductReviewsRelationManager::class];
     }
 
     public static function form(Schema $schema): Schema

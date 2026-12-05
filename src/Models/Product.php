@@ -22,6 +22,8 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Config;
 use LogicException;
 use Misaf\VendraMultimedia\Concerns\HasDefaultMediaConversions;
+use Misaf\VendraMultimedia\Support\ResponsiveImageWidths;
+use Misaf\VendraMultimedia\Support\StorefrontImageVariants;
 use Misaf\VendraProduct\Database\Factories\ProductFactory;
 use Misaf\VendraProduct\Observers\ProductLifecycleObserver;
 use Misaf\VendraProduct\Observers\ProductObserver;
@@ -31,6 +33,7 @@ use Misaf\VendraSupport\Contracts\ShouldLogActivity;
 use Misaf\VendraSupport\Tenancy\BelongsToTenant;
 use Spatie\EloquentSortable\Sortable;
 use Spatie\EloquentSortable\SortableTrait;
+use Spatie\Image\Enums\Constraint;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
@@ -50,13 +53,16 @@ use Spatie\Translatable\HasTranslations;
  * @property int $stock_threshold
  * @property bool $in_stock
  * @property int $position
+ * @property int|null $featured_rank
  * @property bool $available_soon
  * @property Carbon|null $availability_date
  * @property Carbon $created_at
  * @property Carbon $updated_at
  * @property Carbon|null $deleted_at
+ * @property-read int|null $published_reviews_count
+ * @property-read float|string|null $published_reviews_avg_rating
  */
-#[Fillable(['product_category_id', 'name', 'description', 'slug', 'quantity', 'stock_threshold', 'in_stock', 'position', 'available_soon', 'availability_date'])]
+#[Fillable(['product_category_id', 'name', 'description', 'slug', 'quantity', 'stock_threshold', 'in_stock', 'position', 'featured_rank', 'available_soon', 'availability_date'])]
 #[Hidden(['tenant_id'])]
 #[ObservedBy([ProductObserver::class, ProductLifecycleObserver::class])]
 #[UseFactory(ProductFactory::class)]
@@ -65,6 +71,7 @@ final class Product extends Model implements HasMedia, ShouldLogActivity, Sortab
     use BelongsToTenant;
     use HasDefaultMediaConversions, InteractsWithMedia {
         HasDefaultMediaConversions::registerMediaConversions insteadof InteractsWithMedia;
+        HasDefaultMediaConversions::registerMediaConversions as private registerDefaultMediaConversions;
     }
 
     /** @use HasFactory<ProductFactory> */
@@ -95,6 +102,18 @@ final class Product extends Model implements HasMedia, ShouldLogActivity, Sortab
         'sort_when_creating' => true,
     ];
 
+    public function registerMediaConversions(?Media $media = null): void
+    {
+        $this->registerDefaultMediaConversions($media);
+
+        $this->addMediaConversion(StorefrontImageVariants::COUNTER_DISPLAY)
+            ->performOnCollections(self::MEDIA_COLLECTION)
+            ->withResponsiveImages()
+            ->withWidthCalculator(new ResponsiveImageWidths([2400]))
+            ->width(2400, [Constraint::PreserveAspectRatio, Constraint::DoNotUpsize])
+            ->format('webp');
+    }
+
     /**
      * @return array<string, string>
      */
@@ -112,9 +131,20 @@ final class Product extends Model implements HasMedia, ShouldLogActivity, Sortab
             'stock_threshold' => 'integer',
             'in_stock' => 'boolean',
             'position' => 'integer',
+            'featured_rank' => 'integer',
             'available_soon' => 'boolean',
             'availability_date' => 'datetime',
         ];
+    }
+
+    /**
+     * @param  Builder<self>  $query
+     * @return Builder<self>
+     */
+    #[Scope]
+    protected function inActiveCategory(Builder $query): Builder
+    {
+        return $query->whereHas('productCategory', fn (Builder $query): Builder => $query->active());
     }
 
     /**
@@ -204,6 +234,18 @@ final class Product extends Model implements HasMedia, ShouldLogActivity, Sortab
     public function productCategory(): BelongsTo
     {
         return $this->belongsTo(ProductCategory::class);
+    }
+
+    /** @return HasMany<ProductReview, $this> */
+    public function reviews(): HasMany
+    {
+        return $this->hasMany(ProductReview::class);
+    }
+
+    /** @return HasMany<ProductReview, $this> */
+    public function publishedReviews(): HasMany
+    {
+        return $this->reviews()->published();
     }
 
     /**

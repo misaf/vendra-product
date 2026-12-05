@@ -9,8 +9,23 @@ Tenant-aware product management for Vendra applications.
 - Product categories
 - Products
 - Product prices per currency
+- Optional per-product ordering for the featured storefront collection
+- Optional compare-at prices and sale dates on price records
 - A per-store product cap from the reseller's plan (`products_per_store`)
 - Filament resources on the `admin` panel
+
+## Storefront images
+
+Category photos generate square WebP candidates at 200, 400, and 800 pixels.
+Product photos generate a 2400-pixel WebP counter-display candidate when the
+source is at least that wide. Existing width-based conversions stay available.
+
+For media already stored before these conversions were introduced, regenerate
+the missing variants using the media library command:
+
+```bash
+php artisan media-library:regenerate --only=category-square --only=counter-display --only-missing
+```
 
 ## Requirements
 

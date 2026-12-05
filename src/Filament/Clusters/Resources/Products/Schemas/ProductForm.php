@@ -8,7 +8,6 @@ use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
-use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Schemas\Components\Utilities\Get;
@@ -25,6 +24,7 @@ use Misaf\VendraProduct\Models\ProductCategory;
 use Misaf\VendraProduct\Models\ProductPrice;
 use Misaf\VendraSupport\Capabilities\AttributeIntegration;
 use Misaf\VendraSupport\Capabilities\TagIntegration;
+use Misaf\VendraSupport\Filament\Forms\Components\BooleanToggle;
 use Misaf\VendraSupport\Filament\Forms\Components\DescriptionRichEditor;
 use Misaf\VendraSupport\Filament\Forms\Components\SluggableNameInput;
 use Misaf\VendraSupport\Filament\Forms\Components\SlugInput;
@@ -60,6 +60,14 @@ final class ProductForm
 
                                 SlugInput::make()
                                     ->uniqueWithinTenant(perLocale: true),
+
+                                TextInput::make('featured_rank')
+                                    ->columnSpanFull()
+                                    ->helperText(__('vendra-product::attributes.featured_rank_helper_text'))
+                                    ->integer()
+                                    ->label(__('vendra-product::attributes.featured_rank'))
+                                    ->minValue(1)
+                                    ->maxValue(2147483647),
 
                                 DescriptionRichEditor::make(),
                             ]),
@@ -107,17 +115,12 @@ final class ProductForm
                                     ->live(onBlur: true)
                                     ->numeric(),
 
-                                Toggle::make('available_soon')
+                                BooleanToggle::make('available_soon')
                                     ->afterStateUpdated(fn (Livewire $livewire) => $livewire->validateOnly('data.available_soon'))
                                     ->columnSpan(['lg' => 1])
-                                    ->default(false)
                                     ->label(__('vendra-product::attributes.available_soon'))
                                     ->live()
-                                    ->onIcon(Heroicon::Bolt)
-                                    ->required()
-                                    ->rules([
-                                        'boolean',
-                                    ]),
+                                    ->required(),
 
                                 DateTimePicker::make('availability_date')
                                     ->afterStateUpdated(fn (Livewire $livewire) => $livewire->validateOnly('data.availability_date'))
@@ -132,17 +135,12 @@ final class ProductForm
                                     ->seconds(false)
                                     ->visible(fn (Get $get): bool => $get->boolean('available_soon') === true),
 
-                                Toggle::make('in_stock')
+                                BooleanToggle::make('in_stock')
                                     ->afterStateUpdated(fn (Livewire $livewire) => $livewire->validateOnly('data.in_stock'))
                                     ->columnSpanFull()
-                                    ->default(false)
                                     ->label(__('vendra-product::attributes.in_stock'))
                                     ->live()
-                                    ->onIcon(Heroicon::Bolt)
-                                    ->required()
-                                    ->rules([
-                                        'boolean',
-                                    ]),
+                                    ->required(),
                             ]),
                         ...self::attributeTabs(),
                         ...self::tagTab(),

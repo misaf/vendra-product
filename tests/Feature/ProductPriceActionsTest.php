@@ -9,6 +9,8 @@ use LaraZeus\SpatieTranslatable\SpatieTranslatablePlugin;
 use Misaf\VendraProduct\Database\Factories\ProductCategoryFactory;
 use Misaf\VendraProduct\Database\Factories\ProductFactory;
 use Misaf\VendraProduct\Database\Factories\ProductPriceFactory;
+use Misaf\VendraProduct\Filament\Clusters\Resources\ProductPrices\RelationManagers\ProductPriceRelationManager;
+use Misaf\VendraProduct\Filament\Clusters\Resources\Products\Pages\EditProduct;
 use Misaf\VendraProduct\Filament\Clusters\Resources\Products\Pages\ListProducts;
 use Misaf\VendraProduct\Models\Product;
 use Misaf\VendraProduct\Models\ProductPrice;
@@ -25,6 +27,26 @@ function pricedTableProduct(): Product
 {
     return ProductFactory::new()->forCategory(ProductCategoryFactory::new()->createOne())->createOne();
 }
+
+it('saves compare-at amounts and an optional end date through the price form', function (): void {
+    $product = pricedTableProduct();
+    $endsAt = now()->addDay()->startOfSecond();
+
+    livewire(ProductPriceRelationManager::class, ['ownerRecord' => $product, 'pageClass' => EditProduct::class])
+        ->callAction(TestAction::make('create')->table(), [
+            'currency_code' => ProductPrice::defaultCurrencyCode(),
+            'price' => 1300,
+            'compare_at_minor_amount' => 1850,
+            'sale_ends_at' => $endsAt->toDateTimeString(),
+        ])
+        ->assertHasNoFormErrors();
+
+    $price = $product->productPrices()->sole();
+
+    expect($price->compare_at_minor_amount)->toBe(1850)
+        ->and($price->sale_starts_at)->toBeNull()
+        ->and($price->sale_ends_at?->toDateTimeString())->toBe($endsAt->toDateTimeString());
+});
 
 it('rejects a negative price in the bulk set price action', function (): void {
     $product = pricedTableProduct();

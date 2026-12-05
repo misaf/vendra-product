@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Filament\Facades\Filament;
 use LaraZeus\SpatieTranslatable\SpatieTranslatablePlugin;
 use Misaf\VendraProduct\Database\Factories\ProductFactory;
+use Misaf\VendraProduct\Filament\Clusters\Resources\ProductPrices\RelationManagers\ProductPriceRelationManager;
 use Misaf\VendraProduct\Filament\Clusters\Resources\Products\Pages\EditProduct;
 use Misaf\VendraProduct\Filament\Clusters\Resources\Products\Pages\ViewProduct;
 use Misaf\VendraProduct\Models\ProductPrice;
@@ -49,6 +50,21 @@ it('reuses the existing price row when pricing is unchanged', function (): void 
     expect($product->productPrices()->count())->toBe(1);
 });
 
+it('adds and clears a featured storefront position from the product form', function (): void {
+    $product = ProductFactory::new()->create();
+    $product->productPrices()->create([
+        'currency_code' => ProductPrice::defaultCurrencyCode(),
+        'price' => 1500,
+    ]);
+
+    $editor = livewire(EditProduct::class, ['record' => $product->getKey()]);
+    $editor->fillForm(['featured_rank' => 5])->call('save')->assertHasNoFormErrors();
+    expect($product->refresh()->featured_rank)->toBe(5);
+
+    $editor->fillForm(['featured_rank' => null])->call('save')->assertHasNoFormErrors();
+    expect($product->refresh()->featured_rank)->toBeNull();
+});
+
 it('opens the view page for a product without a price row', function (): void {
     $product = ProductFactory::new()->create();
 
@@ -69,4 +85,12 @@ it('records a price changed back to an earlier value as the latest price', funct
 
     expect((int) $product->latestProductPrice()->first()?->price->getAmount())
         ->toBe(ProductPrice::toMinorUnits($currencyCode, 1500));
+});
+
+it('exposes price history and promotions from the product editor', function (): void {
+    $product = ProductFactory::new()->create();
+
+    $page = livewire(EditProduct::class, ['record' => $product->getKey()])->assertOk();
+
+    expect($page->instance()->getRelationManagers())->toHaveKey('prices', ProductPriceRelationManager::class);
 });

@@ -38,8 +38,10 @@ Treat `packages/vendra-product` as the source of product domain behavior and Fil
 - Do not place product domain code in the host app unless the host app is only integrating the module.
 - Keep API serialization and API Platform route behavior out of this module; use `vendra-product-api` for that.
 - Purchase eligibility and catalog pricing live in `Services\ProductPurchaseQuoter`, which batches its product query and returns typed `ProductPurchaseQuote` results or `ProductPurchaseRefusalEnum` cases. It charges the newest price row in the currency; prices are append-only history. It must not import cart, order, or API types.
+- Use `ProductPrice::hasActivePromotion()` to evaluate explicit compare-at amounts and sale dates. Product price forms persist those fields on the price row, in the selling currency.
 - Stock moves only through `Actions\DeductProductStockAction` (locked in id order, all or nothing, `InsufficientProductStockException`, `in_stock` off with the last unit; restocking never turns it back on) and `Actions\RestockProductsAction`.
 - Product duplication lives entirely in `Actions\DuplicateProductAction` (unique copy names and slugs per tenant, prices, media, attribute selections, tags); the Filament table action only delegates to it.
+- Set a product's featured rank from the product form to curate the storefront. Clear the rank to remove it from the featured collection. Product duplication leaves the new product unfeatured.
 - Keep cross-module dependencies explicit in `composer.json`; do not introduce a dependency without approval.
 - Tag-consuming models must use `Misaf\VendraSupport\Capabilities\HasOptionalTags` as the single source of their `tags()` relationship and pivot metadata. Keep the package tag-agnostic: define a stable package-owned tag type, use `TagIntegration` for availability and UI integration, never import the concrete Vendra Tagger model/provider or define the relationship through Spatie `HasTags`, and list Tagger only under Composer `suggest`.
 
@@ -101,3 +103,5 @@ Prefer focused Pest tests in the module.
 - Demo seeders declare their factory dependencies in `FACTORIES`; the shared base uses bundled fixtures when any declared factory is unavailable, including standalone Composer installs. Keep factories in development autoloading.
 
 - `Support\ProductStockRestorer` binds `Misaf\VendraSupport\Contracts\StockRestorer`, supplies Product’s morph alias, and delegates restoration to `RestockProductsAction`. It preserves tenant scoping, restores soft-deleted products, and leaves `in_stock` unchanged. Product imports no Order or Order API types.
+
+- Generate square category renditions and a 2400-pixel product rendition through the existing media-library conversions. Cap responsive widths at the converted image width.

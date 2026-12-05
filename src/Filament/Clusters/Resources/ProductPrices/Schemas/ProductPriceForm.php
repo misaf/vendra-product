@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace Misaf\VendraProduct\Filament\Clusters\Resources\ProductPrices\Schemas;
 
+use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\Support\RawJs;
 use Livewire\Component as Livewire;
@@ -39,6 +41,20 @@ final class ProductPriceForm
                     ->numeric()
                     ->required()
                     ->stripCharacters(','),
+
+                TextInput::make('compare_at_minor_amount')
+                    ->columnSpanFull()
+                    ->label(__('vendra-product::attributes.compare_at_minor_amount'))
+                    ->integer()
+                    ->minValue(1)
+                    ->requiredWith(['sale_starts_at', 'sale_ends_at']),
+
+                DateTimePicker::make('sale_starts_at')
+                    ->label(__('vendra-product::attributes.sale_starts_at')),
+
+                DateTimePicker::make('sale_ends_at')
+                    ->label(__('vendra-product::attributes.sale_ends_at'))
+                    ->after(fn (Get $get): ?string => filled($get('sale_starts_at')) ? 'sale_starts_at' : null),
             ]);
     }
 }

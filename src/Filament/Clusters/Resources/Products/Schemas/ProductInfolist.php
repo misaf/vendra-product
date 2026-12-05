@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Misaf\VendraProduct\Filament\Clusters\Resources\Products\Schemas;
 
-use Filament\Infolists\Components\IconEntry;
 use Filament\Infolists\Components\RepeatableEntry;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Component;
@@ -14,6 +13,7 @@ use Misaf\VendraMultimedia\Filament\Infolists\Components\ModelImageEntry;
 use Misaf\VendraProduct\Models\Product;
 use Misaf\VendraSupport\Capabilities\AttributeIntegration;
 use Misaf\VendraSupport\Capabilities\TagIntegration;
+use Misaf\VendraSupport\Filament\Infolists\Components\BooleanIconEntry;
 use Misaf\VendraSupport\Filament\Infolists\Components\CreatedAtEntry;
 use Misaf\VendraSupport\Filament\Infolists\Components\DateTimeEntry;
 use Misaf\VendraSupport\Filament\Infolists\Components\DescriptionEntry;
@@ -40,13 +40,11 @@ final class ProductInfolist
                 ->state(fn (Product $record): ?string => $record->latestProductPrice?->formattedPrice()),
             TextEntry::make('quantity')->label(__('vendra-product::attributes.quantity')),
             TextEntry::make('stock_threshold')->label(__('vendra-product::attributes.stock_threshold')),
-            IconEntry::make('available_soon')
-                ->boolean()
+            BooleanIconEntry::make('available_soon')
                 ->label(__('vendra-product::attributes.available_soon')),
             DateTimeEntry::make('availability_date')
                 ->label(__('vendra-product::attributes.availability_date')),
-            IconEntry::make('in_stock')
-                ->boolean()
+            BooleanIconEntry::make('in_stock')
                 ->label(__('vendra-product::attributes.in_stock')),
             DescriptionEntry::make()
                 ->richContent(),

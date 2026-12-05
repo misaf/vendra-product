@@ -21,6 +21,8 @@ The `misaf/vendra-product` package owns products, product categories, and pricin
 - Use this package for models, migrations, factories, seeders, policies, permission enums, observers, Filament resources, translations, config, and package bootstrapping.
 - Keep API Platform serialization and API routes in `misaf/vendra-product-api`.
 - `Services\ProductPurchaseQuoter::quote()` owns purchase eligibility and catalog pricing (active category, stock, the newest price in the currency, since prices are append-only history) and returns a `Data\ProductPurchaseQuote` or an `Enums\ProductPurchaseRefusalEnum` case per request, loading products in one query. Checkout callers reuse it rather than re-deriving the rules; keep cart, order, and API types out of it.
+- The product form stores an optional `featured_rank` independently of the catalog position. Duplicated products start with no featured rank.
+- Price records can carry a compare-at amount in minor units and optional sale dates. A promotion is active when the compare-at amount exceeds the selling price and the current time falls in the start-inclusive, end-exclusive window. The selling price continues to drive purchase quotes.
 - Take stock with `Actions\DeductProductStockAction` (locks products in id order, rechecks under the lock, all or nothing, throws `Exceptions\InsufficientProductStockException`, switches `in_stock` off with the last unit) and return it with `Actions\RestockProductsAction`. Never decrement `quantity` inline.
 - Duplicate products only through `Actions\DuplicateProductAction`, which copies the record with unique copy names and slugs, prices, media, attribute selections, and tags in one transaction. `DuplicateProductTableAction` delegates to it; do not rebuild the copy in Filament hooks.
 - Follow the concrete models and neighboring files in this package; do not apply translation, media, slug, sorting, or soft-delete patterns unless the affected model already uses them.
@@ -40,3 +42,5 @@ The `misaf/vendra-product` package owns products, product categories, and pricin
 - Demo seeders declare their factory dependencies in `FACTORIES`; the shared base uses bundled fixtures when any declared factory is unavailable, including standalone Composer installs. Keep factories in development autoloading.
 
 - `Support\ProductStockRestorer` binds `Misaf\VendraSupport\Contracts\StockRestorer`, supplies Product’s morph alias, and delegates restoration to `RestockProductsAction`. It preserves tenant scoping, restores soft-deleted products, and leaves `in_stock` unchanged. Product imports no Order or Order API types.
+
+- Generate square category renditions and a 2400-pixel product rendition through the existing media-library conversions. Cap responsive widths at the converted image width.

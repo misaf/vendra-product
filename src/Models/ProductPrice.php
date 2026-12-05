@@ -31,11 +31,14 @@ use Znck\Eloquent\Traits\BelongsToThrough;
  * @property int $product_id
  * @property string $currency_code
  * @property Money $price
+ * @property int|null $compare_at_minor_amount
+ * @property Carbon|null $sale_starts_at
+ * @property Carbon|null $sale_ends_at
  * @property Carbon $created_at
  * @property Carbon $updated_at
  * @property Carbon|null $deleted_at
  */
-#[Fillable(['product_id', 'currency_code', 'price'])]
+#[Fillable(['product_id', 'currency_code', 'price', 'compare_at_minor_amount', 'sale_starts_at', 'sale_ends_at'])]
 #[UseFactory(ProductPriceFactory::class)]
 final class ProductPrice extends Model implements ShouldLogActivity
 {
@@ -56,7 +59,20 @@ final class ProductPrice extends Model implements ShouldLogActivity
             'product_id' => 'integer',
             'currency_code' => 'string',
             'price' => MoneyIntegerCast::class.':currency_code',
+            'compare_at_minor_amount' => 'integer',
+            'sale_starts_at' => 'datetime',
+            'sale_ends_at' => 'datetime',
         ];
+    }
+
+    public function hasActivePromotion(): bool
+    {
+        $now = now();
+
+        return $this->compare_at_minor_amount !== null
+            && $this->compare_at_minor_amount > (int) $this->price->getAmount()
+            && ($this->sale_starts_at === null || $this->sale_starts_at->lessThanOrEqualTo($now))
+            && ($this->sale_ends_at === null || $this->sale_ends_at->greaterThan($now));
     }
 
     public static function defaultCurrencyCode(): string

@@ -7,11 +7,15 @@ namespace Misaf\VendraProduct\Filament\Clusters\Resources\Products\Pages;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\ViewAction;
 use Filament\Resources\Pages\EditRecord;
+use Filament\Resources\RelationManagers\RelationGroup;
+use Filament\Resources\RelationManagers\RelationManager;
+use Filament\Resources\RelationManagers\RelationManagerConfiguration;
 use Illuminate\Support\Arr;
 use InvalidArgumentException;
 use LaraZeus\SpatieTranslatable\Actions\LocaleSwitcher;
 use LaraZeus\SpatieTranslatable\Resources\Pages\EditRecord\Concerns\Translatable;
 use Misaf\VendraProduct\Actions\SetProductPriceAction;
+use Misaf\VendraProduct\Filament\Clusters\Resources\ProductPrices\RelationManagers\ProductPriceRelationManager;
 use Misaf\VendraProduct\Filament\Clusters\Resources\Products\Actions\DuplicateProductTableAction;
 use Misaf\VendraProduct\Filament\Clusters\Resources\Products\ProductResource;
 use Misaf\VendraProduct\Models\Product;
@@ -31,6 +35,15 @@ final class EditProduct extends EditRecord
     public function getBreadcrumb(): string
     {
         return self::$breadcrumb ?? __('filament-panels::resources/pages/edit-record.breadcrumb').' '.__('vendra-product::navigation.product');
+    }
+
+    /** @return array<class-string<RelationManager>|RelationGroup|RelationManagerConfiguration> */
+    protected function getAllRelationManagers(): array
+    {
+        return [
+            ...parent::getAllRelationManagers(),
+            'prices' => ProductPriceRelationManager::class,
+        ];
     }
 
     protected function getHeaderActions(): array

@@ -19,6 +19,8 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
 use LogicException;
 use Misaf\VendraMultimedia\Concerns\HasDefaultMediaConversions;
+use Misaf\VendraMultimedia\Support\ResponsiveImageWidths;
+use Misaf\VendraMultimedia\Support\StorefrontImageVariants;
 use Misaf\VendraProduct\Database\Factories\ProductCategoryFactory;
 use Misaf\VendraProduct\Observers\ProductCategoryLifecycleObserver;
 use Misaf\VendraProduct\Observers\ProductCategoryObserver;
@@ -27,6 +29,7 @@ use Misaf\VendraSupport\Contracts\ShouldLogActivity;
 use Misaf\VendraSupport\Tenancy\BelongsToTenant;
 use Spatie\EloquentSortable\Sortable;
 use Spatie\EloquentSortable\SortableTrait;
+use Spatie\Image\Enums\Fit;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
@@ -56,6 +59,7 @@ final class ProductCategory extends Model implements HasMedia, ShouldLogActivity
     use BelongsToTenant;
     use HasDefaultMediaConversions, InteractsWithMedia {
         HasDefaultMediaConversions::registerMediaConversions insteadof InteractsWithMedia;
+        HasDefaultMediaConversions::registerMediaConversions as private registerDefaultMediaConversions;
     }
 
     /** @use HasFactory<ProductCategoryFactory> */
@@ -83,6 +87,18 @@ final class ProductCategory extends Model implements HasMedia, ShouldLogActivity
         'order_column_name' => 'position',
         'sort_when_creating' => true,
     ];
+
+    public function registerMediaConversions(?Media $media = null): void
+    {
+        $this->registerDefaultMediaConversions($media);
+
+        $this->addMediaConversion(StorefrontImageVariants::CATEGORY_SQUARE)
+            ->performOnCollections(self::MEDIA_COLLECTION)
+            ->withResponsiveImages()
+            ->withWidthCalculator(new ResponsiveImageWidths([800, 400, 200]))
+            ->fit(Fit::Crop, 800, 800)
+            ->format('webp');
+    }
 
     /**
      * @return array<string, string>

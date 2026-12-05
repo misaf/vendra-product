@@ -65,6 +65,19 @@ it('quotes the newest price in the currency after a repricing', function (): voi
     expect($quote->unitAmount)->toBe(4000);
 });
 
+it('quotes the selling amount on a price with an active promotion', function (): void {
+    $product = purchasableProduct();
+    ProductPriceFactory::new()->forProduct($product)->createOne([
+        'currency_code' => 'USD',
+        'price' => 4000,
+        'compare_at_minor_amount' => 6000,
+    ]);
+
+    $quotes = resolve(ProductPurchaseQuoter::class)->quote([new ProductPurchaseRequest($product->id, 1)], 'USD');
+
+    expect(Arr::get($quotes, 0)->unitAmount)->toBe(4000);
+});
+
 it('refuses a product that cannot be bought', function (Closure $product, int $quantity, ProductPurchaseRefusalEnum $refusal): void {
     $quotes = resolve(ProductPurchaseQuoter::class)->quote([new ProductPurchaseRequest($product()->id, $quantity)], 'USD');
 

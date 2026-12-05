@@ -15,11 +15,15 @@ it('duplicates a product with a copy suffix through the domain action', function
     $product = ProductFactory::new()->create([
         'name' => ['en' => 'T-Shirt', 'de' => 'T-Shirt'],
         'slug' => ['en' => 't-shirt', 'de' => 't-shirt'],
+        'featured_rank' => 5,
     ]);
 
     $product->productPrices()->create([
         'currency_code' => ProductPrice::defaultCurrencyCode(),
         'price' => 1500,
+        'compare_at_minor_amount' => 2000,
+        'sale_starts_at' => '2026-01-01 09:00:00',
+        'sale_ends_at' => '2026-01-15 18:00:00',
     ]);
 
     $duplicate = resolve(DuplicateProductAction::class)->execute($product);
@@ -35,8 +39,14 @@ it('duplicates a product with a copy suffix through the domain action', function
             'de' => 't-shirt-copy',
         ])
         ->and($duplicate->token)->not->toBe($product->token)
-        ->and($duplicate->productPrices()->count())->toBe(1)
-        ->and((int) $duplicate->productPrices()->first()->price->getAmount())->toBe(1500);
+        ->and($duplicate->featured_rank)->toBeNull();
+
+    $duplicatePrice = $duplicate->productPrices()->sole();
+
+    expect((int) $duplicatePrice->price->getAmount())->toBe(1500)
+        ->and($duplicatePrice->compare_at_minor_amount)->toBe(2000)
+        ->and($duplicatePrice->sale_starts_at?->toDateTimeString())->toBe('2026-01-01 09:00:00')
+        ->and($duplicatePrice->sale_ends_at?->toDateTimeString())->toBe('2026-01-15 18:00:00');
 });
 
 it('increments the suffix when a previous duplicate exists', function (): void {
