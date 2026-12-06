@@ -6,10 +6,12 @@ namespace Misaf\VendraProduct\Filament\Clusters\Resources\Products\Actions;
 
 use Filament\Actions\BulkAction;
 use Filament\Actions\Concerns\CanCustomizeProcess;
+use Filament\Support\Icons\Heroicon;
 use Illuminate\Database\Eloquent\Collection;
+use Misaf\VendraProduct\Actions\SetProductStockAction;
 use Misaf\VendraProduct\Models\Product;
 
-final class OutOfStockAction extends BulkAction
+final class OutOfStockBulkAction extends BulkAction
 {
     use CanCustomizeProcess;
 
@@ -23,20 +25,20 @@ final class OutOfStockAction extends BulkAction
 
         $this->color('primary');
 
-        $this->icon('heroicon-o-archive-box-x-mark');
+        $this->icon(Heroicon::OutlinedArchiveBoxXMark);
 
         $this->requiresConfirmation();
 
-        $this->modalIcon('heroicon-o-archive-box-x-mark');
+        $this->modalIcon(Heroicon::OutlinedArchiveBoxXMark);
 
         $this->action(function (): void {
             $this->process(static function (Collection $records): void {
                 foreach ($records as $record) {
-                    if ( ! $record instanceof Product) {
+                    if (! $record instanceof Product) {
                         continue;
                     }
 
-                    $record->update(['in_stock' => false]);
+                    resolve(SetProductStockAction::class)->execute($record, false);
                 }
             });
 

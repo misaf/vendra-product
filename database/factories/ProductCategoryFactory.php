@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Factories\Attributes\UseModel;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Database\Eloquent\Model;
 use Misaf\VendraProduct\Models\ProductCategory;
-use Misaf\VendraSupport\Support\TenantAwareness;
+use Misaf\VendraSupport\Tenancy\TenantAwareness;
 
 /**
  * @extends Factory<ProductCategory>
@@ -16,12 +16,15 @@ use Misaf\VendraSupport\Support\TenantAwareness;
 #[UseModel(ProductCategory::class)]
 final class ProductCategoryFactory extends Factory
 {
+    /**
+     * @return array<string, mixed>
+     */
     public function definition(): array
     {
         return [
-            'name'        => ['en' => fake()->sentences(1, true)],
+            'name' => ['en' => fake()->sentences(1, true)],
             'description' => ['en' => fake()->realTextBetween(100, 200)],
-            'status'      => fake()->boolean(80),
+            'active' => fake()->boolean(80),
         ];
     }
 
@@ -30,22 +33,22 @@ final class ProductCategoryFactory extends Factory
      */
     public function forTenant(Model|int $tenant): static
     {
-        if ( ! TenantAwareness::enabled()) {
+        if (! TenantAwareness::enabled()) {
             return $this;
         }
 
-        return $this->state(fn(): array => [
+        return $this->state(fn (): array => [
             'tenant_id' => $tenant instanceof Model ? $tenant->getKey() : $tenant,
         ]);
     }
 
-    public function enabled(): static
+    public function active(): static
     {
-        return $this->state(fn(): array => ['status' => true]);
+        return $this->state(fn (): array => ['active' => true]);
     }
 
-    public function disabled(): static
+    public function inactive(): static
     {
-        return $this->state(fn(): array => ['status' => false]);
+        return $this->state(fn (): array => ['active' => false]);
     }
 }

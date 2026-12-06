@@ -7,11 +7,14 @@ namespace Misaf\VendraProduct\Filament\Clusters\Resources\Products\Actions;
 use Filament\Actions\BulkAction;
 use Filament\Actions\Concerns\CanCustomizeProcess;
 use Filament\Forms\Components\TextInput;
+use Filament\Support\Icons\Heroicon;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Arr;
 use InvalidArgumentException;
+use Misaf\VendraProduct\Actions\ApplyProductPricePercentageAction;
 use Misaf\VendraProduct\Models\Product;
 
-final class SetPriceByPercentageAction extends BulkAction
+final class SetPriceByPercentageBulkAction extends BulkAction
 {
     use CanCustomizeProcess;
 
@@ -25,11 +28,11 @@ final class SetPriceByPercentageAction extends BulkAction
 
         $this->color('primary');
 
-        $this->icon('heroicon-o-archive-box-arrow-down');
+        $this->icon(Heroicon::OutlinedArchiveBoxArrowDown);
 
         $this->requiresConfirmation();
 
-        $this->modalIcon('heroicon-o-archive-box-arrow-down');
+        $this->modalIcon(Heroicon::OutlinedArchiveBoxArrowDown);
 
         $this->schema([
             TextInput::make('percent')
@@ -37,41 +40,23 @@ final class SetPriceByPercentageAction extends BulkAction
                 ->columnSpanFull()
                 ->label(__('vendra-product::actions.percentage'))
                 ->numeric()
+                ->minValue(-100)
                 ->required()
                 ->stripCharacters(','),
         ]);
 
         $this->action(function (array $data): void {
-            $percent = $data['percent'] ?? null;
+            $percent = Arr::get($data, 'percent', null);
 
-            if ( ! is_numeric($percent)) {
-                throw new InvalidArgumentException('Invalid percent provided.');
-            }
+            throw_unless(is_numeric($percent), InvalidArgumentException::class, 'Invalid percent provided.');
 
             $this->process(static function (Collection $records) use ($percent): void {
                 foreach ($records as $record) {
-                    if ( ! $record instanceof Product) {
+                    if (! $record instanceof Product) {
                         continue;
                     }
 
-                    $latestProductPrice = $record->latestProductPrice;
-
-                    if (null === $latestProductPrice) {
-                        continue;
-                    }
-
-                    $latestPriceAmount = (int) $latestProductPrice->price->getAmount();
-
-                    if ($percent < 0) {
-                        $newPrice = $latestPriceAmount * (1 - abs((int) $percent) / 100);
-                    } else {
-                        $newPrice = $latestPriceAmount * (1 + (float) $percent / 100);
-                    }
-
-                    $record->productPrices()->create([
-                        'currency_code' => $latestProductPrice->currency_code,
-                        'price'         => (int) round($newPrice),
-                    ]);
+                    resolve(ApplyProductPricePercentageAction::class)->execute($record, (float) $percent);
                 }
             });
 

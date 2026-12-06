@@ -1,0 +1,80 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Misaf\VendraProduct\Filament\Clusters\Resources\Products\Schemas;
+
+use Filament\Infolists\Components\RepeatableEntry;
+use Filament\Infolists\Components\TextEntry;
+use Filament\Schemas\Components\Component;
+use Filament\Schemas\Schema;
+use Illuminate\Database\Eloquent\Collection;
+use Misaf\VendraMultimedia\Filament\Infolists\Components\ModelImageEntry;
+use Misaf\VendraProduct\Models\Product;
+use Misaf\VendraSupport\Capabilities\AttributeIntegration;
+use Misaf\VendraSupport\Capabilities\TagIntegration;
+use Misaf\VendraSupport\Filament\Infolists\Components\BooleanIconEntry;
+use Misaf\VendraSupport\Filament\Infolists\Components\CreatedAtEntry;
+use Misaf\VendraSupport\Filament\Infolists\Components\DateTimeEntry;
+use Misaf\VendraSupport\Filament\Infolists\Components\DescriptionEntry;
+use Misaf\VendraSupport\Filament\Infolists\Components\NameEntry;
+use Misaf\VendraSupport\Filament\Infolists\Components\SlugEntry;
+use Misaf\VendraSupport\Filament\Infolists\Components\UpdatedAtEntry;
+use Misaf\VendraTagger\Filament\Infolists\Components\ModelTagsEntry;
+
+final class ProductInfolist
+{
+    public static function configure(Schema $schema): Schema
+    {
+        /** @var list<Component> $components */
+        $components = [
+            TextEntry::make('productCategory.name')
+                ->label(__('vendra-product::navigation.product_category')),
+            NameEntry::make(),
+            SlugEntry::make(),
+            TextEntry::make('token')
+                ->copyable()
+                ->label(__('vendra-product::attributes.token')),
+            TextEntry::make('latestProductPrice')
+                ->label(__('vendra-product::attributes.price'))
+                ->state(fn (Product $record): ?string => $record->latestProductPrice?->formattedPrice()),
+            TextEntry::make('quantity')->label(__('vendra-product::attributes.quantity')),
+            TextEntry::make('stock_threshold')->label(__('vendra-product::attributes.stock_threshold')),
+            BooleanIconEntry::make('available_soon')
+                ->label(__('vendra-product::attributes.available_soon')),
+            DateTimeEntry::make('availability_date')
+                ->label(__('vendra-product::attributes.availability_date')),
+            BooleanIconEntry::make('in_stock')
+                ->label(__('vendra-product::attributes.in_stock')),
+            DescriptionEntry::make()
+                ->richContent(),
+            ModelImageEntry::make()
+                ->collection(Product::MEDIA_COLLECTION),
+            CreatedAtEntry::make(),
+            UpdatedAtEntry::make(),
+        ];
+
+        if (AttributeIntegration::isAvailable()) {
+            $components[] = RepeatableEntry::make('selectedAttributeValues')
+                ->state(fn (Product $record): Collection => $record->selectedAttributeValues()->with('attribute')->get())
+                ->columnSpanFull()
+                ->columns(2)
+                ->label(__('vendra-product::attributes.attributes'))
+                ->schema([
+                    TextEntry::make('attribute.name')
+                        ->label(__('vendra-product::attributes.attribute')),
+                    TextEntry::make('value')
+                        ->label(__('vendra-product::attributes.attribute_value')),
+                ]);
+        }
+
+        if (TagIntegration::isAvailable()) {
+            $components[] = ModelTagsEntry::make()
+                ->type(Product::TAG_TYPE);
+        }
+
+        return $schema
+            ->components($components)
+            ->columns(2);
+    }
+}

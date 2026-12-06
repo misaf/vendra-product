@@ -8,7 +8,6 @@ use Illuminate\Database\Eloquent\Factories\Attributes\UseModel;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Misaf\VendraProduct\Models\Product;
 use Misaf\VendraProduct\Models\ProductPrice;
-use Misaf\VendraSupport\Support\CurrencyIntegration;
 
 /**
  * @extends Factory<ProductPrice>
@@ -16,30 +15,33 @@ use Misaf\VendraSupport\Support\CurrencyIntegration;
 #[UseModel(ProductPrice::class)]
 final class ProductPriceFactory extends Factory
 {
+    /**
+     * @return array<string, mixed>
+     */
     public function definition(): array
     {
         return [
-            'product_id'    => Product::factory(),
-            'currency_code' => fake()->randomElement(array_keys(CurrencyIntegration::options())),
-            'price'         => fake()->randomElement([9900, 14900, 19900, 24900, 49900, 99900]),
+            'product_id' => Product::factory(),
+            'currency_code' => fake()->randomElement(array_keys(ProductPrice::currencyOptions())),
+            'price' => fake()->randomElement([9900, 14900, 19900, 24900, 49900, 99900]),
         ];
     }
 
     public function forProduct(Product $product): static
     {
-        return $this->state(fn() => ['product_id' => $product->id]);
+        return $this->state(fn () => ['product_id' => $product->id]);
     }
 
     public function forCurrencyCode(string $currencyCode): static
     {
-        return $this->state(fn() => ['currency_code' => $currencyCode]);
+        return $this->state(fn () => ['currency_code' => $currencyCode]);
     }
 
     /**
-     * @param  object{iso_code: string}  $currency
+     * @param  object{code: string}  $currency
      */
     public function forCurrency(object $currency): static
     {
-        return $this->forCurrencyCode($currency->iso_code);
+        return $this->forCurrencyCode($currency->code);
     }
 }

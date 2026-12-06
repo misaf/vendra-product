@@ -4,79 +4,29 @@ declare(strict_types=1);
 
 namespace Misaf\VendraProduct\Policies;
 
-use Illuminate\Auth\Access\HandlesAuthorization;
-use Illuminate\Contracts\Auth\Access\Authorizable;
 use Misaf\VendraProduct\Enums\ProductPricePolicyEnum;
-use Misaf\VendraProduct\Models\ProductPrice;
-use Misaf\VendraSupport\Support\SandboxMode;
+use Misaf\VendraSupport\Authorization\AuthorizesCreateAbilities;
+use Misaf\VendraSupport\Authorization\AuthorizesDeleteAbilities;
+use Misaf\VendraSupport\Authorization\AuthorizesForceDeleteAbilities;
+use Misaf\VendraSupport\Authorization\AuthorizesRestoreAbilities;
+use Misaf\VendraSupport\Authorization\AuthorizesSandboxMode;
+use Misaf\VendraSupport\Authorization\AuthorizesUpdateAbilities;
+use Misaf\VendraSupport\Authorization\AuthorizesViewAbilities;
+use Misaf\VendraSupport\Authorization\ResolvesPolicyPermissions;
 
 final class ProductPricePolicy
 {
-    use HandlesAuthorization;
+    use AuthorizesCreateAbilities;
+    use AuthorizesDeleteAbilities;
+    use AuthorizesForceDeleteAbilities;
+    use AuthorizesRestoreAbilities;
+    use AuthorizesSandboxMode;
+    use AuthorizesUpdateAbilities;
+    use AuthorizesViewAbilities;
+    use ResolvesPolicyPermissions;
 
-    public function create(Authorizable $user): bool
+    protected static function permissionEnum(): string
     {
-        return SandboxMode::enabled()
-            || $user->can(ProductPricePolicyEnum::CREATE->value);
-    }
-
-    public function delete(Authorizable $user, ProductPrice $productPrice): bool
-    {
-        return SandboxMode::enabled()
-            || $user->can(ProductPricePolicyEnum::DELETE->value);
-    }
-
-    public function deleteAny(Authorizable $user): bool
-    {
-        return SandboxMode::enabled()
-            || $user->can(ProductPricePolicyEnum::DELETE_ANY->value);
-    }
-
-    public function forceDelete(Authorizable $user, ProductPrice $productPrice): bool
-    {
-        return SandboxMode::enabled()
-            || $user->can(ProductPricePolicyEnum::FORCE_DELETE->value);
-    }
-
-    public function forceDeleteAny(Authorizable $user): bool
-    {
-        return SandboxMode::enabled()
-            || $user->can(ProductPricePolicyEnum::FORCE_DELETE_ANY->value);
-    }
-
-    public function replicate(Authorizable $user, ProductPrice $productPrice): bool
-    {
-        return SandboxMode::enabled()
-            || $user->can(ProductPricePolicyEnum::REPLICATE->value);
-    }
-
-    public function restore(Authorizable $user, ProductPrice $productPrice): bool
-    {
-        return SandboxMode::enabled()
-            || $user->can(ProductPricePolicyEnum::RESTORE->value);
-    }
-
-    public function restoreAny(Authorizable $user): bool
-    {
-        return SandboxMode::enabled()
-            || $user->can(ProductPricePolicyEnum::RESTORE_ANY->value);
-    }
-
-    public function update(Authorizable $user, ProductPrice $productPrice): bool
-    {
-        return SandboxMode::enabled()
-            || $user->can(ProductPricePolicyEnum::UPDATE->value);
-    }
-
-    public function view(Authorizable $user, ProductPrice $productPrice): bool
-    {
-        return SandboxMode::enabled()
-            || $user->can(ProductPricePolicyEnum::VIEW->value);
-    }
-
-    public function viewAny(Authorizable $user): bool
-    {
-        return SandboxMode::enabled()
-            || $user->can(ProductPricePolicyEnum::VIEW_ANY->value);
+        return ProductPricePolicyEnum::class;
     }
 }

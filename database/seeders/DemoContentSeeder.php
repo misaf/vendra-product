@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Misaf\VendraProduct\Database\Seeders;
 
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Validator;
 use Misaf\VendraProduct\Database\Factories\ProductCategoryFactory;
 use Misaf\VendraProduct\Database\Factories\ProductFactory;
@@ -11,39 +12,40 @@ use Misaf\VendraProduct\Database\Factories\ProductPriceFactory;
 use Misaf\VendraProduct\Models\Product;
 use Misaf\VendraProduct\Models\ProductCategory;
 use Misaf\VendraProduct\Models\ProductPrice;
-use Misaf\VendraSupport\Database\Seeders\DemoContentSeeder as BaseDemoContentSeeder;
-use Misaf\VendraSupport\Support\CurrencyIntegration;
+use Misaf\VendraSupport\Tenancy\Database\Seeders\DemoContentSeeder as BaseDemoContentSeeder;
 
 final class DemoContentSeeder extends BaseDemoContentSeeder
 {
+    protected const array FACTORIES = [ProductCategoryFactory::class, ProductFactory::class, ProductPriceFactory::class];
+
     protected function seedFactories(): void
     {
-        $this->currentTenantOrNull();
-
         ProductCategoryFactory::new()
-            ->enabled()
+            ->active()
             ->count(4)
             ->create()
-            ->each(fn(ProductCategory $productCategory): mixed => ProductFactory::new()
+            ->each(fn (ProductCategory $productCategory): mixed => ProductFactory::new()
                 ->forCategory($productCategory)
                 ->count(2)
                 ->create()
-                ->each(fn(Product $product): array => array_map(
-                    fn(string $currencyCode): ProductPrice => ProductPriceFactory::new()
+                ->each(fn (Product $product): array => array_map(
+                    fn (string $currencyCode): ProductPrice => ProductPriceFactory::new()
                         ->forProduct($product)
                         ->forCurrencyCode($currencyCode)
-                        ->create(),
-                    CurrencyIntegration::activeCurrencyCodes(),
+                        ->createOne(),
+                    array_keys(ProductPrice::currencyOptions()),
                 )));
     }
 
     /**
+     * Seed the fixtures idempotently, keyed on the first locale's slug.
+     *
+     * Store provisioning retries the whole seed list, so a partial run must be repeatable.
+     *
      * @param  list<array<string, mixed>>  $records
      */
     protected function seedFixtures(array $records): void
     {
-        $this->currentTenantOrNull();
-
         foreach ($records as $record) {
             $this->handleSeedFixtureRecord($this->validatedFixtureRecord($record));
         }
@@ -54,11 +56,12 @@ final class DemoContentSeeder extends BaseDemoContentSeeder
      *     name: non-empty-array<string, string>,
      *     description: non-empty-array<string, string>,
      *     slug: non-empty-array<string, string>,
-     *     status: bool,
+     *     active: bool,
      *     products: list<array{
      *         name: non-empty-array<string, string>,
      *         description: non-empty-array<string, string>,
      *         slug: non-empty-array<string, string>,
+     *         quantity: int,
      *         in_stock: bool,
      *         available_soon: bool,
      *         productPrices: list<array{currency_code: string, price: int|float}>
@@ -67,14 +70,20 @@ final class DemoContentSeeder extends BaseDemoContentSeeder
      */
     private function handleSeedFixtureRecord(array $data): void
     {
-        $productCategory = ProductCategory::create([
-            'name'        => $data['name'],
-            'description' => $data['description'],
-            'slug'        => $data['slug'],
-            'status'      => $data['status'],
-        ]);
+        $slug = Arr::get($data, 'slug');
+        $locale = array_key_first($slug);
 
-        foreach ($data['products'] as $productRecord) {
+        $productCategory = ProductCategory::query()
+            ->where('slug->'.$locale, $slug[$locale])
+            ->first()
+            ?? ProductCategory::query()->create([
+                'name' => Arr::get($data, 'name'),
+                'description' => Arr::get($data, 'description'),
+                'slug' => Arr::get($data, 'slug'),
+                'active' => Arr::get($data, 'active'),
+            ]);
+
+        foreach (Arr::get($data, 'products') as $productRecord) {
             $this->handleProductFixtureRecord($productCategory, $productRecord);
         }
     }
@@ -84,6 +93,7 @@ final class DemoContentSeeder extends BaseDemoContentSeeder
      *     name: non-empty-array<string, string>,
      *     description: non-empty-array<string, string>,
      *     slug: non-empty-array<string, string>,
+     *     quantity: int,
      *     in_stock: bool,
      *     available_soon: bool,
      *     productPrices: list<array{currency_code: string, price: int|float}>
@@ -91,15 +101,35 @@ final class DemoContentSeeder extends BaseDemoContentSeeder
      */
     private function handleProductFixtureRecord(ProductCategory $productCategory, array $productRecord): void
     {
-        $product = $productCategory->products()->create([
-            'name'           => $productRecord['name'],
-            'description'    => $productRecord['description'],
-            'slug'           => $productRecord['slug'],
-            'in_stock'       => $productRecord['in_stock'],
-            'available_soon' => $productRecord['available_soon'],
-        ]);
+        $slug = Arr::get($productRecord, 'slug');
+        $locale = array_key_first($slug);
 
-        $product->productPrices()->createMany($productRecord['productPrices']);
+        $product = $productCategory->products()
+            ->where('slug->'.$locale, $slug[$locale])
+            ->first()
+            ?? $productCategory->products()->create([
+                'name' => Arr::get($productRecord, 'name'),
+                'description' => Arr::get($productRecord, 'description'),
+                'slug' => Arr::get($productRecord, 'slug'),
+                'quantity' => Arr::get($productRecord, 'quantity'),
+                'in_stock' => Arr::get($productRecord, 'in_stock'),
+                'available_soon' => Arr::get($productRecord, 'available_soon'),
+            ]);
+
+        foreach (Arr::get($productRecord, 'productPrices') as $productPriceRecord) {
+            $this->handleProductPriceFixtureRecord($product, $productPriceRecord);
+        }
+    }
+
+    /**
+     * @param  array{currency_code: string, price: int|float}  $productPriceRecord
+     */
+    private function handleProductPriceFixtureRecord(Product $product, array $productPriceRecord): void
+    {
+        $product->productPrices()->firstOrCreate(
+            ['currency_code' => Arr::get($productPriceRecord, 'currency_code')],
+            ['price' => Arr::get($productPriceRecord, 'price')],
+        );
     }
 
     /**
@@ -108,11 +138,12 @@ final class DemoContentSeeder extends BaseDemoContentSeeder
      *     name: non-empty-array<string, string>,
      *     description: non-empty-array<string, string>,
      *     slug: non-empty-array<string, string>,
-     *     status: bool,
+     *     active: bool,
      *     products: list<array{
      *         name: non-empty-array<string, string>,
      *         description: non-empty-array<string, string>,
      *         slug: non-empty-array<string, string>,
+     *         quantity: int,
      *         in_stock: bool,
      *         available_soon: bool,
      *         productPrices: list<array{currency_code: string, price: int|float}>
@@ -125,11 +156,12 @@ final class DemoContentSeeder extends BaseDemoContentSeeder
          *     name: non-empty-array<string, string>,
          *     description: non-empty-array<string, string>,
          *     slug: non-empty-array<string, string>,
-         *     status: bool,
+         *     active: bool,
          *     products: list<array{
          *         name: non-empty-array<string, string>,
          *         description: non-empty-array<string, string>,
          *         slug: non-empty-array<string, string>,
+         *         quantity: int,
          *         in_stock: bool,
          *         available_soon: bool,
          *         productPrices: list<array{currency_code: string, price: int|float}>
@@ -139,27 +171,28 @@ final class DemoContentSeeder extends BaseDemoContentSeeder
         $validated = Validator::make(
             data: $record,
             rules: [
-                'name'                                     => ['required', 'array', 'min:1'],
-                'name.*'                                   => ['required', 'string'],
-                'description'                              => ['required', 'array', 'min:1'],
-                'description.*'                            => ['required', 'string'],
-                'slug'                                     => ['required', 'array', 'min:1'],
-                'slug.*'                                   => ['required', 'string'],
-                'status'                                   => ['required', 'boolean'],
-                'products'                                 => ['required', 'array', 'list'],
-                'products.*'                               => ['required', 'array:name,description,slug,in_stock,available_soon,productPrices'],
-                'products.*.name'                          => ['required', 'array', 'min:1'],
-                'products.*.name.*'                        => ['required', 'string'],
-                'products.*.description'                   => ['required', 'array', 'min:1'],
-                'products.*.description.*'                 => ['required', 'string'],
-                'products.*.slug'                          => ['required', 'array', 'min:1'],
-                'products.*.slug.*'                        => ['required', 'string'],
-                'products.*.in_stock'                      => ['required', 'boolean'],
-                'products.*.available_soon'                => ['required', 'boolean'],
-                'products.*.productPrices'                 => ['required', 'array', 'list'],
-                'products.*.productPrices.*'               => ['required', 'array:currency_code,price'],
-                'products.*.productPrices.*.currency_code' => ['required', 'string'],
-                'products.*.productPrices.*.price'         => ['required', 'numeric'],
+                'name' => ['required', 'array', 'min:1'],
+                'name.*' => ['required', 'string'],
+                'description' => ['required', 'array', 'min:1'],
+                'description.*' => ['required', 'string'],
+                'slug' => ['required', 'array', 'min:1'],
+                'slug.*' => ['required', 'string'],
+                'active' => ['required', 'boolean'],
+                'products' => ['required', 'array', 'list'],
+                'products.*' => ['required', 'array:name,description,slug,quantity,in_stock,available_soon,productPrices'],
+                'products.*.name' => ['required', 'array', 'min:1'],
+                'products.*.name.*' => ['required', 'string'],
+                'products.*.description' => ['required', 'array', 'min:1'],
+                'products.*.description.*' => ['required', 'string'],
+                'products.*.slug' => ['required', 'array', 'min:1'],
+                'products.*.slug.*' => ['required', 'string'],
+                'products.*.quantity' => ['required', 'integer', 'min:0'],
+                'products.*.in_stock' => ['required', 'boolean'],
+                'products.*.available_soon' => ['required', 'boolean'],
+                'products.*.productPrices' => ['required', 'array', 'list'],
+                'products.*.productPrices.*' => ['required', 'array:currency_code,price'],
+                'products.*.productPrices.*.currency_code' => ['required', 'string', 'alpha:ascii', 'size:3'],
+                'products.*.productPrices.*.price' => ['required', 'numeric'],
             ],
         )->validate();
 

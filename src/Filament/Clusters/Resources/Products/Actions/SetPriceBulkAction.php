@@ -8,13 +8,16 @@ use Filament\Actions\BulkAction;
 use Filament\Actions\Concerns\CanCustomizeProcess;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
+use Filament\Support\Icons\Heroicon;
 use Filament\Support\RawJs;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Arr;
 use InvalidArgumentException;
+use Misaf\VendraProduct\Actions\SetProductPriceAction;
 use Misaf\VendraProduct\Models\Product;
-use Misaf\VendraSupport\Support\CurrencyIntegration;
+use Misaf\VendraProduct\Models\ProductPrice;
 
-final class SetPriceAction extends BulkAction
+final class SetPriceBulkAction extends BulkAction
 {
     use CanCustomizeProcess;
 
@@ -28,19 +31,19 @@ final class SetPriceAction extends BulkAction
 
         $this->color('primary');
 
-        $this->icon('heroicon-o-archive-box-arrow-down');
+        $this->icon(Heroicon::OutlinedArchiveBoxArrowDown);
 
         $this->requiresConfirmation();
 
-        $this->modalIcon('heroicon-o-archive-box-arrow-down');
+        $this->modalIcon(Heroicon::OutlinedArchiveBoxArrowDown);
 
         $this->schema([
             Select::make('currency_code')
                 ->columnSpanFull()
-                ->default(fn(): string => CurrencyIntegration::defaultCode())
+                ->default(fn (): string => ProductPrice::defaultCurrencyCode())
                 ->label(__('vendra-product::attributes.currency'))
                 ->native(false)
-                ->options(fn(): array => CurrencyIntegration::options())
+                ->options(fn (): array => ProductPrice::currencyOptions())
                 ->preload()
                 ->required()
                 ->searchable(),
@@ -52,32 +55,28 @@ final class SetPriceAction extends BulkAction
                 ->live(onBlur: true)
                 ->mask(RawJs::make('$money($input)'))
                 ->numeric()
+                ->minValue(0)
                 ->required()
                 ->stripCharacters(','),
         ]);
 
         $this->action(function (array $data): void {
-            $currencyCode = $data['currency_code'] ?? null;
-            $price = $data['price'] ?? null;
+            $currencyCode = Arr::get($data, 'currency_code', null);
+            $price = Arr::get($data, 'price', null);
 
-            if ( ! is_string($currencyCode) || '' === $currencyCode) {
-                throw new InvalidArgumentException('Invalid currency code provided.');
-            }
+            throw_if(! is_string($currencyCode) || $currencyCode === '', InvalidArgumentException::class, 'Invalid currency code provided.');
 
-            if ( ! is_numeric($price)) {
-                throw new InvalidArgumentException('Invalid price provided.');
-            }
+            throw_unless(is_numeric($price), InvalidArgumentException::class, 'Invalid price provided.');
 
-            $this->process(static function (Collection $records) use ($currencyCode, $price): void {
+            $priceMinorUnits = ProductPrice::toMinorUnits($currencyCode, (float) $price);
+
+            $this->process(static function (Collection $records) use ($currencyCode, $priceMinorUnits): void {
                 foreach ($records as $record) {
-                    if ( ! $record instanceof Product) {
+                    if (! $record instanceof Product) {
                         continue;
                     }
 
-                    $record->productPrices()->create([
-                        'currency_code' => $currencyCode,
-                        'price'         => $price,
-                    ]);
+                    resolve(SetProductPriceAction::class)->execute($record, $currencyCode, $priceMinorUnits);
                 }
             });
 
