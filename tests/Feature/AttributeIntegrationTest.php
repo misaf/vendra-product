@@ -36,9 +36,9 @@ it('keeps attribute integration disabled without an attribute provider', functio
     });
 
     expect(AttributeIntegration::isAvailable())->toBeFalse()
-        ->and(fn () => (new Product)->attributeValues())
+        ->and(fn (): HasMany => (new Product)->attributeValues())
         ->toThrow(LogicException::class)
-        ->and(fn () => (new ProductCategory)->attributeValues())
+        ->and(fn (): MorphMany => (new ProductCategory)->attributeValues())
         ->toThrow(LogicException::class);
 });
 
@@ -128,6 +128,6 @@ it('keeps product attribute relations unavailable when no resolver is registered
     app()->offsetUnset(AttributeResolver::class);
 
     expect(AttributeIntegration::options())->toBeEmpty()
-        ->and(fn () => (new Product)->attributeValues())->toThrow(LogicException::class)
-        ->and(fn () => (new ProductCategory)->attributeValues())->toThrow(LogicException::class);
+        ->and(fn (): HasMany => (new Product)->attributeValues())->toThrow(LogicException::class)
+        ->and(fn (): MorphMany => (new ProductCategory)->attributeValues())->toThrow(LogicException::class);
 });

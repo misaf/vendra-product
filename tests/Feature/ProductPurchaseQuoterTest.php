@@ -103,6 +103,6 @@ it('loads every requested product with a fixed number of queries', function (): 
 });
 
 it('rejects a nonpositive purchase request', function (int $quantity): void {
-    expect(fn () => new ProductPurchaseRequest(1, $quantity))
+    expect(fn (): ProductPurchaseRequest => new ProductPurchaseRequest(1, $quantity))
         ->toThrow(InvalidArgumentException::class);
 })->with([0, -1]);

@@ -29,12 +29,12 @@ final class ProductPriceFactory extends Factory
 
     public function forProduct(Product $product): static
     {
-        return $this->state(fn () => ['product_id' => $product->id]);
+        return $this->state(fn (): array => ['product_id' => $product->id]);
     }
 
     public function forCurrencyCode(string $currencyCode): static
     {
-        return $this->state(fn () => ['currency_code' => $currencyCode]);
+        return $this->state(fn (): array => ['currency_code' => $currencyCode]);
     }
 
     /**

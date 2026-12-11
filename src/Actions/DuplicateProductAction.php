@@ -129,7 +129,7 @@ final class DuplicateProductAction
      */
     private function translatedValueTaken(array $candidate, array $existing): bool
     {
-        return array_any($candidate, fn ($value, $locale) => isset($existing[$locale][$value]));
+        return array_any($candidate, fn (string $value, $locale): bool => isset($existing[$locale][$value]));
     }
 
     /**
